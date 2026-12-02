@@ -8,6 +8,7 @@
 #include <pybind11/pybind11.h>
 
 #include <BipedalLocomotion/bindings/IK/AngularMomentumTask.h>
+#include <BipedalLocomotion/bindings/IK/CoMBoundingBoxTask.h>
 #include <BipedalLocomotion/bindings/IK/CoMTask.h>
 #include <BipedalLocomotion/bindings/IK/DistanceTask.h>
 #include <BipedalLocomotion/bindings/IK/GravityTask.h>
@@ -41,6 +42,7 @@ void CreateModule(pybind11::module& module)
     CreateJointTrackingTask(module);
     CreateJointLimitsTask(module);
     CreateCoupledJointLimitsTask(module);
+    CreateCoMBoundingBoxTask(module);
     CreateAngularMomentumTask(module);
     CreateDistanceTask(module);
     CreateGravityTask(module);

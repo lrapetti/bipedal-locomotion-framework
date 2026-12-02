@@ -239,6 +239,46 @@ def test_coupled_joint_limits_task():
     # the joints are at zero, so the coupled value is zero
     assert coupled_task.get_b() == pytest.approx([0.5 * 0.3 / dt, 0.5 * 0.2 / dt])
 
+def test_com_bounding_box_task():
+
+    # create KinDynComputationsDescriptor
+    joints_list, kindyn = get_kindyn()
+
+    dt = 0.01
+    klim = 0.5
+    com = kindyn.getCenterOfMassPosition().toNumPy()
+
+    # Set the parameters: constrain only x and y
+    param_handler = blf.parameters_handler.StdParametersHandler()
+    param_handler.set_parameter_string(name="robot_velocity_variable_name", value="robotVelocity")
+    param_handler.set_parameter_datetime(name="sampling_time", value=timedelta(seconds=dt))
+    param_handler.set_parameter_float(name="klim", value=klim)
+    param_handler.set_parameter_vector_float(name="lower_bound", value=com - 0.1)
+    param_handler.set_parameter_vector_float(name="upper_bound", value=com + 0.2)
+    param_handler.set_parameter_vector_bool(name="mask", value=[True, True, False])
+    margin = 0.01
+    param_handler.set_parameter_float(name="safety_margin", value=margin)
+
+    # Initialize the task
+    com_box_task = blf.ik.CoMBoundingBoxTask()
+    assert com_box_task.set_kin_dyn(kindyn)
+    assert com_box_task.initialize(param_handler=param_handler)
+    var_handler = blf.system.VariablesHandler()
+    assert var_handler.add_variable("robotVelocity", 32) is True  # robot velocity size = 26 (joints) + 6 (base)
+    assert com_box_task.set_variables_handler(variables_handler=var_handler)
+    assert com_box_task.size() == 4
+    assert com_box_task.type() == blf.ik.IKLinearTask.Type.inequality
+
+    assert com_box_task.update()
+    assert com_box_task.is_valid()
+    assert com_box_task.get_b() == pytest.approx(
+        [klim * (0.2 - margin) / dt] * 2 + [klim * (0.1 - margin) / dt] * 2)
+
+    # move the box at runtime
+    assert com_box_task.set_bounding_box(lower_bound=com - 0.3, upper_bound=com + 0.3)
+    assert com_box_task.update()
+    assert com_box_task.get_b() == pytest.approx([klim * (0.3 - margin) / dt] * 4)
+
 def test_angular_momentum_task():
 
     # create KinDynComputationsDescriptor

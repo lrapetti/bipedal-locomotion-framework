@@ -33,6 +33,11 @@ add_bipedal_test(
   LINKS BipedalLocomotion::IK OsqpEigen::OsqpEigen)
 
 add_bipedal_test(
+  NAME CoMBoundingBoxTaskIK
+  SOURCES CoMBoundingBoxTaskTest.cpp
+  LINKS BipedalLocomotion::IK)
+
+add_bipedal_test(
   NAME CoMTaskIK
   SOURCES CoMTaskTest.cpp
   LINKS BipedalLocomotion::IK)
