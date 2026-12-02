@@ -28,6 +28,11 @@ add_bipedal_test(
   LINKS BipedalLocomotion::IK OsqpEigen::OsqpEigen)
 
 add_bipedal_test(
+  NAME CoupledJointLimitsTaskIK
+  SOURCES CoupledJointLimitsTaskTest.cpp
+  LINKS BipedalLocomotion::IK OsqpEigen::OsqpEigen)
+
+add_bipedal_test(
   NAME CoMTaskIK
   SOURCES CoMTaskTest.cpp
   LINKS BipedalLocomotion::IK)

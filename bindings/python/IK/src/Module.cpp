@@ -14,6 +14,7 @@
 #include <BipedalLocomotion/bindings/IK/IKLinearTask.h>
 #include <BipedalLocomotion/bindings/IK/IntegrationBasedIK.h>
 #include <BipedalLocomotion/bindings/IK/JointLimitsTask.h>
+#include <BipedalLocomotion/bindings/IK/CoupledJointLimitsTask.h>
 #include <BipedalLocomotion/bindings/IK/JointTrackingTask.h>
 #include <BipedalLocomotion/bindings/IK/JointVelocityLimitsTask.h>
 #include <BipedalLocomotion/bindings/IK/Module.h>
@@ -39,6 +40,7 @@ void CreateModule(pybind11::module& module)
     CreateR3Task(module);
     CreateJointTrackingTask(module);
     CreateJointLimitsTask(module);
+    CreateCoupledJointLimitsTask(module);
     CreateAngularMomentumTask(module);
     CreateDistanceTask(module);
     CreateGravityTask(module);

@@ -195,6 +195,50 @@ def test_joint_limits_task():
     assert joint_limits_var_handler.add_variable("robotVelocity", 32) is True  # robot velocity size = 26 (joints) + 6 (base)
     assert joint_limits_task.set_variables_handler(variables_handler=joint_limits_var_handler)
 
+def test_coupled_joint_limits_task():
+
+    # create KinDynComputationsDescriptor
+    joints_list, kindyn = get_kindyn()
+
+    coupled_joints = ["torso_pitch", "torso_roll", "torso_yaw"]
+    dt = 0.01
+
+    # Set the parameters: -0.2 <= torso_pitch + torso_roll - torso_yaw <= 0.3
+    param_handler = blf.parameters_handler.StdParametersHandler()
+    param_handler.set_parameter_string(name="robot_velocity_variable_name", value="robotVelocity")
+    param_handler.set_parameter_datetime(name="sampling_time", value=timedelta(seconds=dt))
+    param_handler.set_parameter_vector_string(name="joints_list", value=coupled_joints)
+    param_handler.set_parameter_vector_string(name="constraints_list", value=["TORSO"])
+
+    torso_group = blf.parameters_handler.StdParametersHandler()
+    torso_group.set_parameter_vector_float(name="coefficients", value=[1.0, 1.0, -1.0])
+    torso_group.set_parameter_float(name="lower_limit", value=-0.2)
+    torso_group.set_parameter_float(name="upper_limit", value=0.3)
+    torso_group.set_parameter_float(name="klim", value=0.5)
+    assert param_handler.set_group("TORSO", torso_group)
+
+    # Initialize the task
+    coupled_task = blf.ik.CoupledJointLimitsTask()
+    assert coupled_task.set_kin_dyn(kindyn)
+    assert coupled_task.initialize(param_handler=param_handler)
+    var_handler = blf.system.VariablesHandler()
+    assert var_handler.add_variable("robotVelocity", 32) is True  # robot velocity size = 26 (joints) + 6 (base)
+    assert coupled_task.set_variables_handler(variables_handler=var_handler)
+    assert coupled_task.size() == 2
+    assert coupled_task.type() == blf.ik.IKLinearTask.Type.inequality
+
+    assert coupled_task.update()
+    assert coupled_task.is_valid()
+
+    expected_row = np.zeros(32)
+    for name, coefficient in zip(coupled_joints, [1.0, 1.0, -1.0]):
+        dof = kindyn.model().getJoint(kindyn.model().getJointIndex(name)).getDOFsOffset()
+        expected_row[6 + dof] = coefficient
+    assert coupled_task.get_A() == pytest.approx(np.vstack([expected_row, -expected_row]))
+
+    # the joints are at zero, so the coupled value is zero
+    assert coupled_task.get_b() == pytest.approx([0.5 * 0.3 / dt, 0.5 * 0.2 / dt])
+
 def test_angular_momentum_task():
 
     # create KinDynComputationsDescriptor
